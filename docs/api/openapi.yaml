@@ -1,0 +1,133 @@
+openapi: 3.1.0
+info:
+  title: MAXY API
+  version: 1.0.0
+  description: Tenant-scoped business information and ideal customer profile endpoints.
+servers:
+  - url: /api/v1
+security:
+  - SupabaseCookie: []
+paths:
+  /businesses:
+    get:
+      summary: Get the current organisation's business profile
+      responses:
+        "200":
+          description: Profile or null when none exists
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      summary: Create or update the current organisation's business profile
+      description: Requires owner, administrator, or marketing manager role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 200 }
+                website_url: { type: [string, "null"], format: uri, maxLength: 2048 }
+                industry: { type: [string, "null"] }
+                location: { type: [string, "null"] }
+                description: { type: [string, "null"] }
+                products_services: { type: [string, "null"] }
+                target_categories: { type: [string, "null"] }
+      responses:
+        "200": { description: Profile saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /products:
+    get:
+      summary: List products in the current organisation
+      responses:
+        "200": { description: Product list }
+    post:
+      summary: Add a product
+      description: Requires owner, administrator, or marketing manager role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 200 }
+                category: { type: string }
+                description: { type: string }
+                features: { type: array, items: { type: string } }
+                customer_benefits: { type: array, items: { type: string } }
+                value_proposition: { type: string }
+                target_industries: { type: array, items: { type: string } }
+                pricing_range: { type: string }
+                geographic_availability: { type: array, items: { type: string } }
+                target_customer_type: { type: string }
+                competitive_advantages: { type: array, items: { type: string } }
+      responses:
+        "201": { description: Product created }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /services:
+    get:
+      summary: List services in the current organisation
+      responses:
+        "200": { description: Service list }
+    post:
+      summary: Add a service
+      description: Requires owner, administrator, or marketing manager role.
+      responses:
+        "201": { description: Service created }
+  /icps:
+    get:
+      summary: List ideal customer profiles in the current organisation
+      responses:
+        "200": { description: Customer profile list }
+    post:
+      summary: Create an editable customer profile draft
+      responses:
+        "201": { description: Draft created }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /icps/{id}:
+    patch:
+      summary: Update an editable customer profile
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Profile updated }
+        "404": { description: Profile not found in current organisation }
+  /icps/{id}/approve:
+    post:
+      summary: Approve a customer profile draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Profile approved }
+        "404": { description: Draft not found in current organisation }
+components:
+  securitySchemes:
+    SupabaseCookie:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+      description: Supabase SSR session cookie(s).
+  responses:
+    BadRequest:
+      description: Invalid request data
+    Unauthorized:
+      description: A valid Supabase session is required
+    Forbidden:
+      description: Workspace membership or permission is required
+    Unavailable:
+      description: Supabase environment is not configured
