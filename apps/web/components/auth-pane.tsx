@@ -110,7 +110,7 @@ export function AuthPane({
         if (signUpError) throw signUpError;
         if (!data.session) {
           setAwaitingConfirmation(true);
-          setStatus(`A verification code has been sent to ${email.trim()}.`);
+          setStatus(`Check ${email.trim()} for a confirmation email with a code or verification link. Also check your spam folder.`);
           return;
         }
       } else {
@@ -178,7 +178,7 @@ export function AuthPane({
           email: email.trim(),
         });
       if (resendError) throw resendError;
-      setStatus("If the address can receive a confirmation, a new code has been sent.");
+      setStatus("If the address can receive a confirmation, a new email with a code and link has been requested.");
     } catch (resendError) {
       setError(
         resendError instanceof Error
@@ -256,7 +256,7 @@ export function AuthPane({
             </h1>
             <p className="mt-3 text-sm leading-6 text-secondary">
               {awaitingConfirmation
-                ? `Enter the 6-digit code sent to ${email}.`
+                ? `Enter the 6-digit code from your email, or open its verification link.`
                 : mode === "sign-in"
                   ? "Sign in to access your workspace."
                   : "Create an account and workspace. Email verification may be required."}
@@ -290,7 +290,7 @@ export function AuthPane({
                 onClick={() => void resendSignupCode()}
                 className="w-full text-sm font-medium text-primary disabled:opacity-60"
               >
-                Resend verification code
+                Resend confirmation email
               </button>
               <button
                 type="button"

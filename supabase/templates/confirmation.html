@@ -9,8 +9,11 @@
     </tr>
     <tr>
       <td style="padding:32px">
-        <p style="margin:0;font-size:15px;line-height:1.7">Enter this one-time verification code in MAXY to confirm your email address:</p>
+        <p style="margin:0;font-size:15px;line-height:1.7">Enter this one-time verification code in MAXY, or use the secure link below to confirm your email address:</p>
         <div style="margin:24px 0;padding:18px 12px;border:1px solid #dce8df;border-radius:12px;background:#f7faf8;text-align:center;color:#123d2b;font-size:32px;font-weight:bold;letter-spacing:9px">{{ .Token }}</div>
+        <p style="margin:16px 0 0">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#167548;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold">Confirm email</a>
+        </p>
         <p style="margin:24px 0 0;font-size:12px;line-height:1.7;color:#6b786f">If you did not create a MAXY account, you can safely ignore this email.</p>
       </td>
     </tr>

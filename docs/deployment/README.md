@@ -26,11 +26,11 @@
      [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html) as the message
      body.
 
-   Keep the `{{ .Token }}` placeholder so Supabase includes the one-time code. The confirmation
-   template is code-only; paste it into the Supabase Dashboard to replace any default confirmation
-   link template. Set the sender name and sender address under your Supabase Auth SMTP/email provider
-   settings to complete the branding. The application code-entry screen expects Supabase's default
-   6-digit email OTP.
+   Keep both the `{{ .Token }}` and `{{ .ConfirmationURL }}` placeholders so the email includes a
+   one-time code and a verification link. Paste the templates into the Supabase Dashboard; updating
+   the files in this repository does not update the dashboard automatically. Configure a working
+   SMTP provider under Supabase Auth settings for email delivery, then set the sender name and
+   address.
 7. Run `npm install` and `npm run dev`. Register a test account, verify it with the emailed code,
    save a business
    profile, and verify that the tenant records appear in the Supabase tables.
