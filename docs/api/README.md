@@ -27,9 +27,8 @@ The API uses the Supabase server client with the user's auth cookies. It validat
 derives an organisation membership, and queries with the user's RLS-bound client. RLS is the
 database enforcement boundary; role checks in routes are additional authorization.
 
-The current demo sign-in pane is client-side only. It is for UI preview and does not create a
-Supabase session, so it cannot access these APIs. Configure Supabase Auth and use a real session
-before enabling persisted workspace operations.
+The sign-in pane uses Supabase Auth. A valid Supabase session and organisation membership are
+required for persisted workspace operations and AI endpoints.
 
 ## Errors
 
@@ -37,5 +36,6 @@ Errors use JSON `{ "error": "...", "code": "..." }`. Common statuses are 400 for
 401 for missing authentication, 403 for missing workspace or permission, 404 for an absent
 tenant-owned record, 500 for database errors, and 503 when Supabase configuration is missing.
 
-Website analysis, AI-generated ICP recommendations, external discovery, OAuth, messaging and
-campaign publishing are not implemented yet; they are not reported as successful by this API.
+Gemini business analysis, ICP recommendations, content generation and workspace assistance are
+available to authenticated members. Website crawling, external prospect discovery, OAuth, messaging
+and campaign publishing are not implemented; they are not reported as successful by this API.

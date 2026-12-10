@@ -2,37 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, Check, KeyRound, X } from "lucide-react";
+import { ArrowRight, Building2, X } from "lucide-react";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 
 export type AuthMode = "sign-in" | "sign-up";
-
-type DemoAccount = {
-  name: string;
-  email: string;
-  password: string;
-  role: string;
-};
-
-export const demoAccounts: DemoAccount[] = [
-  {
-    name: "Alex Kimani",
-    email: "owner@demo.aigrowth",
-    password: "demo1234",
-    role: "Business Owner",
-  },
-  {
-    name: "Sarah Njeri",
-    email: "sales@demo.aigrowth",
-    password: "demo1234",
-    role: "Sales Manager",
-  },
-  {
-    name: "David Mwangi",
-    email: "creative@demo.aigrowth",
-    password: "demo1234",
-    role: "Creative Designer",
-  },
-];
 
 export function AuthPane({
   mode: initialMode,
@@ -44,13 +20,27 @@ export function AuthPane({
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
+  const [workspaceName, setWorkspaceName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
+
+  useEffect(() => {
+    const authError = new URLSearchParams(window.location.search).get("authError");
+    if (authError === "confirmation") {
+      setError("The verification code or link is invalid or expired. Request a new code and try again.");
+    } else if (authError === "workspace") {
+      setError("Your account is confirmed, but workspace setup failed. Please sign in to retry.");
+    }
+  }, []);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -64,54 +54,139 @@ export function AuthPane({
     };
   }, [onClose]);
 
-  function completeDemoSession(sessionName: string, sessionEmail: string, role: string) {
-    localStorage.setItem(
-      "aigrowth-demo-session",
-      JSON.stringify({
-        name: sessionName,
-        email: sessionEmail,
-        role,
-        isDemo: true,
-      }),
-    );
+  async function completeWorkspaceSetup() {
+    const workspaceResponse = await fetch("/api/v1/workspace", {
+      method: "POST",
+    });
+    const workspaceResult = await workspaceResponse.json();
+    if (!workspaceResponse.ok) {
+      throw new Error(workspaceResult.error || "Unable to set up your workspace.");
+    }
     router.push("/overview");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setStatus("");
 
     if (mode === "sign-up") {
       if (!name.trim()) {
-        setError("Enter your name to create the demo workspace.");
+        setError("Enter your name to create your account.");
+        return;
+      }
+      if (!workspaceName.trim()) {
+        setError("Enter a name for your workspace.");
         return;
       }
       if (password.length < 8) {
-        setError("Use at least 8 characters for the demo password.");
+        setError("Use at least 8 characters for your password.");
         return;
       }
-      completeDemoSession(name.trim(), email.trim(), "Business Owner");
+    }
+
+    if (!isSupabaseConfigured()) {
+      setError("Sign-in is unavailable because Supabase is not configured. Configure the project URL and publishable key.");
       return;
     }
 
-    const account = demoAccounts.find(
-      (item) =>
-        item.email.toLowerCase() === email.trim().toLowerCase() &&
-        item.password === password,
-    );
+    setIsSubmitting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      if (mode === "sign-up") {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              name: name.trim(),
+              workspace_name: workspaceName.trim(),
+            },
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+          },
+        });
 
-    if (!account) {
-      setError("Use one of the demo accounts below or enter the matching credentials.");
-      return;
+        if (signUpError) throw signUpError;
+        if (!data.session) {
+          setAwaitingConfirmation(true);
+          setStatus(`A verification code has been sent to ${email.trim()}.`);
+          return;
+        }
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (signInError) throw signInError;
+      }
+
+      await completeWorkspaceSetup();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to authenticate. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-    completeDemoSession(account.name, account.email, account.role);
   }
 
-  function useDemoAccount(account: DemoAccount) {
-    setMode("sign-in");
-    setEmail(account.email);
-    setPassword(account.password);
+  async function verifySignupCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError("");
+    const token = verificationCode.trim();
+    if (!/^\d{6}$/.test(token)) {
+      setError("Enter the 6-digit verification code from your email.");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setError("Email verification is unavailable because Supabase is not configured.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { error: verifyError } =
+        await createSupabaseBrowserClient().auth.verifyOtp({
+          email: email.trim(),
+          token,
+          type: "signup",
+        });
+      if (verifyError) throw verifyError;
+      await completeWorkspaceSetup();
+    } catch (verificationError) {
+      setError(
+        verificationError instanceof Error
+          ? verificationError.message
+          : "Unable to verify your email.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function resendSignupCode() {
+    setError("");
+    setStatus("");
+    setIsSubmitting(true);
+    try {
+      const { error: resendError } =
+        await createSupabaseBrowserClient().auth.resend({
+          type: "signup",
+          email: email.trim(),
+        });
+      if (resendError) throw resendError;
+      setStatus("If the address can receive a confirmation, a new code has been sent.");
+    } catch (resendError) {
+      setError(
+        resendError instanceof Error
+          ? resendError.message
+          : "Unable to resend the verification code.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -136,12 +211,14 @@ export function AuthPane({
         </div>
 
         <div className="flex-1 px-6 py-8 sm:px-10">
-          <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1">
+          {!awaitingConfirmation && <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => {
                 setMode("sign-in");
+                setAwaitingConfirmation(false);
                 setError("");
+                setStatus("");
               }}
               className={`h-9 rounded-md text-sm font-medium ${mode === "sign-in" ? "bg-white text-ink shadow-sm" : "text-secondary"}`}
             >
@@ -151,40 +228,110 @@ export function AuthPane({
               type="button"
               onClick={() => {
                 setMode("sign-up");
+                setAwaitingConfirmation(false);
                 setError("");
+                setStatus("");
               }}
               className={`h-9 rounded-md text-sm font-medium ${mode === "sign-up" ? "bg-white text-ink shadow-sm" : "text-secondary"}`}
             >
               Create account
             </button>
-          </div>
+          </div>}
 
           <div className="mt-8">
             <p className="text-sm font-semibold text-primary">
-              {mode === "sign-in" ? "Welcome back" : "Create your workspace"}
+              {awaitingConfirmation
+                ? "Email verification"
+                : mode === "sign-in"
+                  ? "Welcome back"
+                  : "Create your workspace"}
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
-              {mode === "sign-in" ? "Sign in to AI Growth" : "Start growing"}
+              {awaitingConfirmation
+                ? "Enter your verification code"
+                : mode === "sign-in"
+                  ? "Sign in to AI Growth"
+                  : "Start growing"}
             </h1>
             <p className="mt-3 text-sm leading-6 text-secondary">
-              {mode === "sign-in"
-                ? "Use a demo account to explore the complete workspace."
-                : "Create a demo workspace and enter the dashboard immediately."}
+              {awaitingConfirmation
+                ? `Enter the 6-digit code sent to ${email}.`
+                : mode === "sign-in"
+                  ? "Sign in to access your workspace."
+                  : "Create an account and workspace. Email verification may be required."}
             </p>
           </div>
 
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            {mode === "sign-up" && (
+          {awaitingConfirmation ? (
+            <form onSubmit={verifySignupCode} className="mt-7 space-y-4">
               <label className="block text-sm font-medium text-ink">
-                Your name
+                Verification code
                 <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  autoComplete="name"
-                  className="mt-2 h-11 w-full rounded-lg border border-border px-3 text-sm"
-                  placeholder="Alex Kimani"
+                  value={verificationCode}
+                  onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  className="mt-2 h-12 w-full rounded-lg border border-border px-3 text-center text-xl font-semibold tracking-[0.35em]"
+                  placeholder="000000"
                 />
               </label>
+              {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">{error}</p>}
+              <button disabled={isSubmitting} type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
+                {isSubmitting ? "Verifying…" : "Verify email"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void resendSignupCode()}
+                className="w-full text-sm font-medium text-primary disabled:opacity-60"
+              >
+                Resend verification code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAwaitingConfirmation(false);
+                  setMode("sign-in");
+                  setVerificationCode("");
+                  setError("");
+                  setStatus("");
+                }}
+                className="w-full text-sm text-secondary"
+              >
+                Back to sign in
+              </button>
+            </form>
+          ) : <form onSubmit={submit} className="mt-7 space-y-4">
+            {mode === "sign-up" && (
+              <>
+                <label className="block text-sm font-medium text-ink">
+                  Your name
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    required
+                    autoComplete="name"
+                    className="mt-2 h-11 w-full rounded-lg border border-border px-3 text-sm"
+                    placeholder="Alex Kimani"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-ink">
+                  Workspace name
+                  <input
+                    value={workspaceName}
+                    onChange={(event) => setWorkspaceName(event.target.value)}
+                    required
+                    autoComplete="organization"
+                    maxLength={200}
+                    className="mt-2 h-11 w-full rounded-lg border border-border px-3 text-sm"
+                    placeholder="Acacia Growth"
+                  />
+                </label>
+              </>
             )}
             <label className="block text-sm font-medium text-ink">
               Email
@@ -195,7 +342,7 @@ export function AuthPane({
                 required
                 autoComplete="email"
                 className="mt-2 h-11 w-full rounded-lg border border-border px-3 text-sm"
-                placeholder="owner@demo.aigrowth"
+                placeholder="you@example.com"
               />
             </label>
             <label className="block text-sm font-medium text-ink">
@@ -211,6 +358,13 @@ export function AuthPane({
                 placeholder="••••••••"
               />
             </label>
+            {mode === "sign-in" && (
+              <div className="text-right">
+                <a href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                  Forgot your password?
+                </a>
+              </div>
+            )}
 
             {error && (
               <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
@@ -218,37 +372,14 @@ export function AuthPane({
               </p>
             )}
 
-            <button type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-[#244BE0]">
-              {mode === "sign-in" ? "Sign in to demo" : "Create demo workspace"}
+            <button disabled={isSubmitting} type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-[#244BE0] disabled:cursor-not-allowed disabled:opacity-60">
+              {isSubmitting ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Create workspace"}
               <ArrowRight className="h-4 w-4" />
             </button>
-          </form>
+          </form>}
 
-          {mode === "sign-in" && (
-            <div className="mt-8">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-secondary">
-                <KeyRound className="h-4 w-4" />
-                Demo accounts
-              </div>
-              <div className="mt-3 space-y-2">
-                {demoAccounts.map((account) => (
-                  <button
-                    type="button"
-                    key={account.email}
-                    onClick={() => useDemoAccount(account)}
-                    className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-3 text-left hover:border-primary/40 hover:bg-[#F7F9FF]"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-ink">{account.name}</p>
-                      <p className="mt-0.5 text-xs text-secondary">{account.role} · {account.email}</p>
-                    </div>
-                    <Check className="h-4 w-4 text-primary" />
-                  </button>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-secondary">All demo passwords: <strong>demo1234</strong></p>
-            </div>
-          )}
+          {status && <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{status}</p>}
+
         </div>
       </aside>
     </div>

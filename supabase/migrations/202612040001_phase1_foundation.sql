@@ -117,7 +117,7 @@ declare
 begin
   if auth.uid() is null then
     raise exception 'Authentication required';
-  end;
+  end if;
 
   insert into public.organisations (name, website)
   values (organisation_name, organisation_website)

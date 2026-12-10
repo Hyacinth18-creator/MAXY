@@ -40,16 +40,24 @@ The current vertical slice contains:
 - Workspace-scoped event logging through database triggers
 - OpenAPI contract and frontend/backend state/permission mapping
 
-Apply Supabase migrations in order from `supabase/migrations`. Set Supabase URL and anon key in
-`apps/web/.env.local`. The demo login is still browser-only and cannot authenticate API requests;
-real persistence requires a configured Supabase Auth session. Website analysis, AI-generated
-recommendations and prospect discovery are not yet implemented and are not represented as complete.
+Apply Supabase migrations in order from `supabase/migrations`. Set the Supabase URL and publishable
+key in `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` is also accepted for older setups).
+Set `GOOGLE_GEMINI_API_KEY` in that local environment file to enable Gemini features; keep it
+server-side and never add a `NEXT_PUBLIC_` prefix. Email/password sign-up and sign-in use Supabase
+Auth. Confirmed accounts get
+a personal organisation, and the workspace state for CRM, campaign, meeting, content and other
+interactive modules is stored in the tenant-scoped `workspace_state` table. Business profile,
+product, service and ideal-customer-profile data use their dedicated tables and API routes.
 
-## Functional demo modules
+Gemini business analysis, ICP suggestions, content generation and workspace assistance require an
+authenticated Supabase workspace; the API key stays server-side. When requested, business/profile
+context or a limited workspace summary is sent to Google Gemini. Prospect discovery is not connected
+and no records are preloaded. Outbound email, calendar invitations, social publishing, cloud
+documents and billing are not live integrations. Treat AI suggestions as advisory and verify them
+before acting.
 
-The workspace navigation now opens module-specific workflows rather than a generic placeholder.
-Demo data and edits are stored in the browser, isolated by demo-account email. Discovery and CRM,
-meeting records, email drafts, creative previews, campaign/content drafts, documents, settings and
-analytics are interactive. These demo records do not sync across browsers or count as production
-customer data. Sending email, calendar invitations, live prospect search, AI generation, publishing,
-cloud documents and billing require their corresponding authenticated providers.
+## Workspace modules
+
+The workspace navigation opens module-specific workflows. Interactive workspace data is stored in
+tenant-scoped Supabase tables. Modules that depend on external providers remain unavailable until
+those providers are configured.

@@ -2,10 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
-import { makeLocalRecord, useDemoWorkspace } from "@/lib/demo-workspace";
 
 export default function OnboardingPage() {
-  const { ready, updateData } = useDemoWorkspace();
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -24,33 +22,6 @@ export default function OnboardingPage() {
       products_services: formData.get("services"),
       target_categories: formData.get("targets"),
     };
-
-    try {
-      const sessionText = localStorage.getItem("aigrowth-demo-session");
-      const session = sessionText ? (JSON.parse(sessionText) as { isDemo?: boolean }) : null;
-      if (session?.isDemo) {
-        if (!ready) {
-          setError("Demo workspace is still loading. Try saving again in a moment.");
-          setIsSaving(false);
-          return;
-        }
-        updateData((current) => ({
-          ...current,
-          businessProfile: makeLocalRecord(
-            String(payload.name || ""),
-            JSON.stringify(payload),
-            "Demo profile",
-          ),
-        }));
-        setMessage("Business profile saved in this browser’s demo workspace.");
-        setIsSaving(false);
-        return;
-      }
-    } catch {
-      setError("Unable to read the current workspace session.");
-      setIsSaving(false);
-      return;
-    }
 
     try {
       const response = await fetch("/api/v1/businesses", {

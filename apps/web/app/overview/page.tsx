@@ -3,11 +3,11 @@
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
 import { Status } from "@/components/ui/status";
-import { useDemoWorkspace } from "@/lib/demo-workspace";
+import { useWorkspace } from "@/lib/workspace";
 import { CalendarDays, Megaphone, Search, Sparkles, Users } from "lucide-react";
 
 export default function OverviewPage() {
-  const { data, ready } = useDemoWorkspace();
+  const { data, ready, error, mode } = useWorkspace();
   const leads = data?.prospects.filter((prospect) => prospect.savedToCrm) ?? [];
   const metrics = [
     ["Prospects discovered", data?.prospects.length ?? 0, Search],
@@ -25,12 +25,16 @@ export default function OverviewPage() {
           <p className="mt-1 text-sm text-secondary">Your customer acquisition activity at a glance.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Status tone="warning">Demo data · stored in this browser</Status>
+          <Status tone={mode === "connected" ? "neutral" : "warning"}>
+            {mode === "connected" ? "Connected workspace" : "Sign-in required"}
+          </Status>
           <a href="/discover" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white">
             <Search className="h-4 w-4" />Discover customers
           </a>
         </div>
       </div>
+
+      {error && <p role="alert" className="mb-5 text-sm text-danger">{error}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map(([label, value, Icon]) => (
@@ -40,7 +44,7 @@ export default function OverviewPage() {
               <Icon className="h-4 w-4 text-slate-400" />
             </div>
             <p className="mt-3 text-3xl font-semibold text-ink">{ready ? value : "—"}</p>
-            <p className="mt-2 text-xs text-slate-400">Current demo workspace records</p>
+            <p className="mt-2 text-xs text-slate-400">Current workspace records</p>
           </Card>
         ))}
       </div>

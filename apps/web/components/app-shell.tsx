@@ -1,9 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { requestAi } from "@/lib/ai/client";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 import {
   BarChart3,
   Bell,
@@ -51,19 +56,79 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [session, setSession] = useState<{ name: string; role: string } | null>(null);
+  const [signOutError, setSignOutError] = useState("");
+  const [assistantPrompt, setAssistantPrompt] = useState("");
+  const [assistantAnswer, setAssistantAnswer] = useState("");
+  const [assistantError, setAssistantError] = useState("");
+  const [assistantBusy, setAssistantBusy] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("aigrowth-demo-session");
-      setSession(stored ? JSON.parse(stored) : null);
-    } catch {
-      setSession(null);
-    }
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    void createSupabaseBrowserClient().auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setSignOutError(error.message);
+        return;
+      }
+      if (data.user) {
+        setSession({
+          name:
+            (typeof data.user.user_metadata?.name === "string" &&
+              data.user.user_metadata.name) ||
+            data.user.email ||
+            "Workspace member",
+          role: "Workspace member",
+        });
+      } else {
+        setSession(null);
+      }
+    }).catch((error: unknown) => {
+      if (active) {
+        setSignOutError(error instanceof Error ? error.message : "Unable to load your session.");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  function signOut() {
-    localStorage.removeItem("aigrowth-demo-session");
-    router.push("/");
+  async function signOut() {
+    setSignOutError("");
+    try {
+      if (isSupabaseConfigured()) {
+        const { error } = await createSupabaseBrowserClient().auth.signOut();
+        if (error) {
+          setSignOutError(error.message);
+          return;
+        }
+      }
+      router.push("/");
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error ? error.message : "Unable to sign out.",
+      );
+    }
+  }
+
+  async function askAssistant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = assistantPrompt.trim();
+    if (!question) return;
+
+    setAssistantError("");
+    setAssistantBusy(true);
+    try {
+      setAssistantAnswer(await requestAi("assistant", { question }));
+      setAssistantPrompt("");
+    } catch (error) {
+      setAssistantError(
+        error instanceof Error ? error.message : "Unable to get an AI response.",
+      );
+    } finally {
+      setAssistantBusy(false);
+    }
   }
 
   const sidebar = (
@@ -155,6 +220,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {signOutError && (
+              <span role="alert" className="max-w-48 text-xs text-danger">{signOutError}</span>
+            )}
             <button
               type="button"
               aria-label="Open AI assistant"
@@ -171,7 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={signOut}
               title={session ? `${session.name} · ${session.role} — Sign out` : "Sign out"}
-              aria-label="Sign out of demo workspace"
+              aria-label="Sign out"
               className="flex h-9 min-w-9 items-center justify-center rounded-full bg-navy px-2 text-xs font-semibold text-white"
             >
               {session?.name
@@ -200,14 +268,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               <X className="h-4 w-4 text-secondary" />
             </button>
           </div>
-          <div className="flex-1 p-4">
-            <p className="text-sm text-secondary">Ask about your workspace, prospects or next actions.</p>
+          <div className="flex-1 overflow-y-auto p-4">
+            <p className="text-sm text-secondary">Ask Gemini about your workspace, prospects or next steps.</p>
+            {assistantAnswer && <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-ink">{assistantAnswer}</p>}
+            {assistantError && <p role="alert" className="mt-4 text-sm text-danger">{assistantError}</p>}
+            {assistantBusy && <p role="status" className="mt-4 text-sm text-secondary">Gemini is thinking…</p>}
           </div>
-          <form
-            className="border-t border-border p-3"
-            onSubmit={(event) => event.preventDefault()}
-          >
-            <input aria-label="Assistant message" placeholder="Ask AI…" className="h-10 w-full rounded-lg border border-border px-3 text-sm" />
+          <form className="border-t border-border p-3" onSubmit={askAssistant}>
+            <div className="flex gap-2">
+              <input
+                aria-label="Assistant message"
+                value={assistantPrompt}
+                onChange={(event) => setAssistantPrompt(event.target.value)}
+                placeholder="Ask AI…"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-border px-3 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={assistantBusy || !assistantPrompt.trim()}
+                className="rounded-lg bg-primary px-3 text-sm font-medium text-white disabled:opacity-50"
+              >
+                Send
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-secondary">A limited workspace summary and your question are sent to Google Gemini.</p>
           </form>
         </aside>
       )}

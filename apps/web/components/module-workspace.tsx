@@ -20,32 +20,33 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Status } from "@/components/ui/status";
-import { makeLocalRecord, type LeadStage, useDemoWorkspace } from "@/lib/demo-workspace";
+import { makeLocalRecord, type LeadStage, useWorkspace } from "@/lib/workspace";
+import { requestAi } from "@/lib/ai/client";
 
 const fieldClass = "h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-ink placeholder:text-slate-400";
 const textAreaClass = "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400";
 const stages: LeadStage[] = ["Discovered", "Qualified", "Contacted", "Interested", "Meeting booked", "Proposal sent", "Won", "Lost"];
 
 const moduleTitles: Record<string, { title: string; description: string }> = {
-  discover: { title: "Discover customers", description: "Search the clearly labelled sample directory and save prospects into your CRM." },
-  crm: { title: "Leads & CRM", description: "Manage prospect stages and notes in your local demo pipeline." },
+  discover: { title: "Discover customers", description: "Manage prospect records and CRM stages. Live search requires a connected provider." },
+  crm: { title: "Leads & CRM", description: "Manage lead stages and notes in your workspace." },
   inbox: { title: "Email & Inbox", description: "Prepare and manage email drafts. Sending requires a connected, authorised mailbox." },
   meetings: { title: "Meetings", description: "Prepare meeting records. Calendar invitations require a connected calendar." },
   creative: { title: "Creative Studio", description: "Compose a branded text poster preview and save your design draft." },
-  brand: { title: "Brand Library", description: "Manage demo brand settings used by the local creative workspace." },
+  brand: { title: "Brand Library", description: "Manage brand settings used by the creative workspace." },
   campaigns: { title: "Campaigns", description: "Plan campaign drafts locally. Publishing requires an authorised channel integration." },
-  content: { title: "Content Studio", description: "Write and save marketing content drafts. AI generation requires a configured provider." },
-  documents: { title: "Documents", description: "Create and edit local demo documents. Cloud storage is not connected." },
-  analytics: { title: "Analytics", description: "Counts are calculated from the records in this demo workspace." },
-  integrations: { title: "Integrations", description: "Review connection requirements. No provider is connected in this demo." },
-  intelligence: { title: "Business intelligence", description: "Manage demo business information, offers and approved customer profiles." },
+  content: { title: "Content Studio", description: "Generate marketing drafts with Gemini or write and save them yourself." },
+  documents: { title: "Documents", description: "Create and edit workspace documents. Cloud storage is not connected." },
+  analytics: { title: "Analytics", description: "Counts are calculated from your workspace records." },
+  integrations: { title: "Integrations", description: "Review external provider setup requirements." },
+  intelligence: { title: "Business intelligence", description: "Manage your business information, offers and approved customer profiles." },
   billing: { title: "Billing", description: "View a non-billable plan preview. No payment action is performed." },
-  settings: { title: "Settings", description: "Update preferences for this browser's demo workspace." },
-  assistant: { title: "AI Growth Assistant", description: "Explore a rule-based demo helper. It does not call an AI provider." },
+  settings: { title: "Settings", description: "Update your workspace preferences." },
+  assistant: { title: "AI Growth Assistant", description: "Ask Gemini about your workspace." },
 };
 
 export function ModuleWorkspace({ module }: { module: string }) {
-  const { data, updateData, ready } = useDemoWorkspace();
+  const { data, updateData, ready, error, mode } = useWorkspace();
   const [notice, setNotice] = useState("");
 
   if (!ready || !data) {
@@ -70,7 +71,11 @@ export function ModuleWorkspace({ module }: { module: string }) {
   }
 
   function recordSaved() {
-    setNotice("Saved in this browser’s demo workspace.");
+    setNotice(
+      mode === "connected"
+        ? "Changes are syncing to your workspace."
+        : "Sign in to a workspace to save changes.",
+    );
     window.setTimeout(() => setNotice(""), 3000);
   }
 
@@ -79,16 +84,19 @@ export function ModuleWorkspace({ module }: { module: string }) {
       <div className="mb-6">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-ink">{metadata.title}</h1>
-          <Status tone="warning">Demo workspace</Status>
+          <Status tone={mode === "connected" ? "neutral" : "warning"}>
+            {mode === "connected" ? "Connected workspace" : "Sign-in required"}
+          </Status>
         </div>
         <p className="mt-1 text-sm text-secondary">{metadata.description}</p>
         {notice && <p role="status" className="mt-2 text-sm text-success">{notice}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </div>
       {module === "discover" && (
         <DiscoveryModule data={data} updateData={updateData} onSaved={recordSaved} />
       )}
       {module === "intelligence" && (
-        <DemoIntelligenceModule data={data} updateData={updateData} onSaved={recordSaved} />
+        <IntelligenceModule data={data} updateData={updateData} onSaved={recordSaved} />
       )}
       {module === "crm" && (
         <CrmModule data={data} updateData={updateData} onSaved={recordSaved} />
@@ -109,7 +117,7 @@ export function ModuleWorkspace({ module }: { module: string }) {
         <CampaignsModule data={data} updateData={updateData} onSaved={recordSaved} />
       )}
       {module === "content" && (
-        <ContentModule data={data} updateData={updateData} onSaved={recordSaved} />
+        <ContentModule data={data} updateData={updateData} onSaved={recordSaved} mode={mode} />
       )}
       {module === "documents" && (
         <DocumentsModule data={data} updateData={updateData} onSaved={recordSaved} />
@@ -123,7 +131,7 @@ export function ModuleWorkspace({ module }: { module: string }) {
         <SettingsModule data={data} updateData={updateData} onSaved={recordSaved} />
       )}
       {module === "assistant" && (
-        <AssistantModule data={data} updateData={updateData} onSaved={recordSaved} />
+        <AssistantModule updateData={updateData} onSaved={recordSaved} mode={mode} />
       )}
     </AppShell>
   );
@@ -134,8 +142,8 @@ function DiscoveryModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -172,7 +180,7 @@ function DiscoveryModule({
           industry: String(values.get("industry") || "").trim(),
           location: String(values.get("location") || "").trim(),
           website: "",
-          description: "Manually added by a demo workspace user. Not independently verified.",
+          description: "Manually added. Not independently verified.",
           score: null,
           source: "User entered",
           stage: "Discovered",
@@ -203,9 +211,8 @@ function DiscoveryModule({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <div className="relative min-w-56 flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sample prospects" className={`${fieldClass} pl-9`} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search workspace prospects" className={`${fieldClass} pl-9`} />
           </div>
-          <Status>Sample directory · not live</Status>
         </div>
         <div className="divide-y divide-border">
           {prospects.map((prospect) => (
@@ -224,7 +231,7 @@ function DiscoveryModule({
             </article>
           ))}
           {prospects.length === 0 && (
-            <EmptyState icon={<Search className="h-5 w-5" />} title="No matching demo records" description="Try another search or add a prospect manually." />
+            <EmptyState icon={<Search className="h-5 w-5" />} title="No matching prospects" description="Try another search or add a prospect manually." />
           )}
         </div>
       </Card>
@@ -244,13 +251,13 @@ function DiscoveryModule({
   );
 }
 
-function DemoIntelligenceModule({
+function IntelligenceModule({
   data,
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function createOffering(event: FormEvent<HTMLFormElement>, kind: "products" | "services") {
@@ -262,7 +269,7 @@ function DemoIntelligenceModule({
     if (!name) return;
     updateData((current) => ({
       ...current,
-      [kind]: [makeLocalRecord(name, description, "Demo record"), ...current[kind]],
+      [kind]: [makeLocalRecord(name, description), ...current[kind]],
     }));
     form.reset();
     onSaved();
@@ -300,7 +307,7 @@ function DemoIntelligenceModule({
           <div>
             <h2 className="font-semibold text-ink">Business profile</h2>
             <p className="mt-1 text-sm text-secondary">
-              {data.businessProfile?.name || "Not set up"} · {data.businessProfile ? "Saved in the local demo workspace" : "Complete onboarding to add details"}
+              {data.businessProfile?.name || "Not set up"} · {data.businessProfile ? "Saved in your workspace" : "Complete onboarding to add details"}
             </p>
             {data.businessProfile && (
               <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm text-secondary">
@@ -310,6 +317,9 @@ function DemoIntelligenceModule({
           </div>
           <a href="/onboarding" className="text-sm font-medium text-primary">{data.businessProfile ? "Edit profile" : "Complete onboarding"}</a>
         </div>
+        <p className="mt-4 text-xs text-secondary">
+          Gemini business analysis requires a signed-in Supabase workspace.
+        </p>
       </Card>
       <div className="grid gap-5 xl:grid-cols-2">
         <OfferingEditor title="Products" items={data.products} onSubmit={(event) => createOffering(event, "products")} />
@@ -333,7 +343,7 @@ function DemoIntelligenceModule({
               </div>
             </div>
           ))}
-          {data.customerProfiles.length === 0 && <p className="py-4 text-sm text-secondary">No customer profiles in this demo workspace.</p>}
+          {data.customerProfiles.length === 0 && <p className="py-4 text-sm text-secondary">No customer profiles have been added.</p>}
         </div>
       </Card>
     </div>
@@ -384,8 +394,8 @@ function CrmModule({
   data,
   updateData,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   const leads = data.prospects.filter((prospect) => prospect.savedToCrm);
@@ -404,7 +414,7 @@ function CrmModule({
                 <article key={lead.id} className="rounded-lg border border-border p-3">
                   <p className="text-sm font-medium text-ink">{lead.company}</p>
                   <p className="mt-1 text-xs text-secondary">{lead.industry} · {lead.location}</p>
-                  {lead.score !== null && <p className="mt-2 text-xs text-slate-400">Sample match score: {lead.score}%</p>}
+                  {lead.score !== null && <p className="mt-2 text-xs text-slate-400">Match score: {lead.score}%</p>}
                   <label className="mt-3 block text-xs text-secondary">
                     Pipeline stage
                     <select
@@ -455,8 +465,8 @@ function InboxModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function saveDraft(event: FormEvent<HTMLFormElement>) {
@@ -505,8 +515,8 @@ function MeetingsModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function createMeeting(event: FormEvent<HTMLFormElement>) {
@@ -540,7 +550,7 @@ function MeetingsModule({
         <h2 className="font-semibold text-ink">Meeting records</h2>
         <div className="mt-4 space-y-3">
           {data.meetings.map((meeting) => <RecordItem key={meeting.id} record={meeting} />)}
-          {data.meetings.length === 0 && <EmptyState icon={<CalendarDays className="h-5 w-5" />} title="No meeting records" description="Create a local planning record to track a meeting in the demo workspace." />}
+          {data.meetings.length === 0 && <EmptyState icon={<CalendarDays className="h-5 w-5" />} title="No meeting records" description="Create a planning record to track a meeting in your workspace." />}
         </div>
       </Card>
     </div>
@@ -552,8 +562,8 @@ function CreativeModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   const [headline, setHeadline] = useState("Grow your business with MAXY");
@@ -611,8 +621,8 @@ function BrandModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function saveBrand(event: FormEvent<HTMLFormElement>) {
@@ -633,7 +643,7 @@ function BrandModule({
   return (
     <Card className="max-w-2xl p-5">
       <h2 className="font-semibold text-ink">Brand kit</h2>
-      <p className="mt-1 text-sm text-secondary">Saved locally and available to the demo creative preview.</p>
+      <p className="mt-1 text-sm text-secondary">Saved in your workspace and available to the creative studio.</p>
       <form onSubmit={saveBrand} className="mt-5 space-y-4">
         <label className="block text-sm font-medium text-ink">Brand name
           <input name="brandName" defaultValue={data.settings.brandName || data.settings.workspaceName} className={`mt-2 ${fieldClass}`} />
@@ -656,8 +666,8 @@ function CampaignsModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function saveCampaign(event: FormEvent<HTMLFormElement>) {
@@ -701,36 +711,86 @@ function ContentModule({
   data,
   updateData,
   onSaved,
+  mode,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
+  mode: ReturnType<typeof useWorkspace>["mode"];
 }) {
+  const [title, setTitle] = useState("");
+  const [audience, setAudience] = useState("");
+  const [channel, setChannel] = useState("Content marketing");
+  const [body, setBody] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState("");
+
   function saveContent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
     updateData((current) => ({
       ...current,
       content: [
-        makeLocalRecord(String(fields.get("title") || "Untitled"), String(fields.get("body") || ""), "Draft"),
+        makeLocalRecord(title.trim(), body.trim(), "Draft"),
         ...current.content,
       ],
     }));
-    event.currentTarget.reset();
+    setTitle("");
+    setAudience("");
+    setBody("");
     onSaved();
+  }
+
+  async function generateContent() {
+    if (mode !== "connected") {
+      setGenerationError("Sign in to a workspace to use Gemini.");
+      return;
+    }
+    if (!title.trim()) {
+      setGenerationError("Enter a topic or brief before generating content.");
+      return;
+    }
+
+    setIsGenerating(true);
+    setGenerationError("");
+    try {
+      const generated = await requestAi("content-generation", {
+        topic: title,
+        audience,
+        channel,
+      });
+      setBody(generated);
+    } catch (error) {
+      setGenerationError(
+        error instanceof Error ? error.message : "Unable to generate content.",
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[.85fr_1.15fr]">
       <Card className="p-5">
         <div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-ai-accent" /><h2 className="font-semibold text-ink">Content editor</h2></div>
-        <p className="mt-1 text-sm text-secondary">Write, edit and save your own draft.</p>
+        <p className="mt-1 text-sm text-secondary">Generate with Gemini or write, edit and save your own draft.</p>
         <form onSubmit={saveContent} className="mt-4 space-y-3">
-          <input name="title" required placeholder="Content title" className={fieldClass} />
-          <textarea name="body" required rows={10} placeholder="Write your marketing content…" className={textAreaClass} />
+          <input name="title" required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Topic or content title" className={fieldClass} />
+          <select value={channel} onChange={(event) => setChannel(event.target.value)} className={fieldClass}>
+            <option>Content marketing</option><option>Email</option><option>Social media</option><option>Search ads</option>
+          </select>
+          <input value={audience} onChange={(event) => setAudience(event.target.value)} placeholder="Target audience (optional)" className={fieldClass} />
+          <Button type="button" variant="secondary" disabled={isGenerating || mode !== "connected"} onClick={() => void generateContent()}>
+            <Sparkles className="h-4 w-4" />{isGenerating ? "Generating…" : "Generate with Gemini"}
+          </Button>
+          <textarea name="body" required value={body} onChange={(event) => setBody(event.target.value)} rows={10} placeholder="Generated content will appear here; review it before saving." className={textAreaClass} />
+          {generationError && <p role="alert" className="text-sm text-danger">{generationError}</p>}
           <Button type="submit">Save content draft</Button>
         </form>
-        <p className="mt-4 text-xs text-secondary">AI generation is unavailable until an AI provider is configured.</p>
+        <p className="mt-4 text-xs text-secondary">
+          {mode === "connected"
+            ? "Your brief and audience are sent to Google Gemini when you generate."
+            : "AI generation requires a signed-in Supabase workspace."}
+        </p>
       </Card>
       <Card className="p-5">
         <h2 className="font-semibold text-ink">Saved content ({data.content.length})</h2>
@@ -748,8 +808,8 @@ function DocumentsModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -807,7 +867,7 @@ function DocumentsModule({
   );
 }
 
-function AnalyticsModule({ data }: { data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]> }) {
+function AnalyticsModule({ data }: { data: NonNullable<ReturnType<typeof useWorkspace>["data"]> }) {
   const leads = data.prospects.filter((prospect) => prospect.savedToCrm);
   const metrics = [
     ["Prospects", data.prospects.length],
@@ -821,7 +881,7 @@ function AnalyticsModule({ data }: { data: NonNullable<ReturnType<typeof useDemo
   return (
     <>
       <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        Demo workspace calculations only. These values are not production analytics.
+        Calculated from your workspace records. These values are not external market analytics.
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map(([label, value]) => (
@@ -859,8 +919,8 @@ function IntegrationsModule() {
     ["Gmail", "Email drafting, authorised threads and sending", "Google OAuth credentials and verified OAuth consent screen"],
     ["Google Calendar", "Availability, events and meeting invitations", "Calendar API enabled and calendar OAuth scopes approved"],
     ["Google Places", "Licensed business discovery and location data", "Places API key, billing and terms-compliant use"],
-    ["OpenAI", "Configured AI generation and analysis", "Server-side API key and usage controls"],
-    ["Google Gemini", "Alternative AI provider", "Server-side Gemini key and provider configuration"],
+    ["OpenAI", "Optional alternative AI provider", "Server-side API key and provider configuration"],
+    ["Google Gemini", "Business analysis, workspace assistance and content generation", "Server-side GOOGLE_GEMINI_API_KEY; signed-in workspace required"],
     ["Canva", "Authorised design asset integrations", "Canva Connect approval and OAuth application"],
     ["M-Pesa", "Kenya payment collection", "Daraja app credentials and callback URL"],
   ];
@@ -892,8 +952,8 @@ function BillingModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   const plans = [
@@ -932,8 +992,8 @@ function SettingsModule({
   updateData,
   onSaved,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  data: NonNullable<ReturnType<typeof useWorkspace>["data"]>;
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
 }) {
   function saveSettings(event: FormEvent<HTMLFormElement>) {
@@ -968,45 +1028,51 @@ function SettingsModule({
         </div>
         <Button type="submit">Save preferences</Button>
       </form>
-      <p className="mt-4 text-xs text-secondary">These preferences are saved to this browser’s demo workspace only.</p>
+      <p className="mt-4 text-xs text-secondary">These preferences are saved to your workspace.</p>
     </Card>
   );
 }
 
 function AssistantModule({
-  data,
   updateData,
   onSaved,
+  mode,
 }: {
-  data: NonNullable<ReturnType<typeof useDemoWorkspace>["data"]>;
-  updateData: ReturnType<typeof useDemoWorkspace>["updateData"];
+  updateData: ReturnType<typeof useWorkspace>["updateData"];
   onSaved: () => void;
+  mode: ReturnType<typeof useWorkspace>["mode"];
 }) {
   const [prompt, setPrompt] = useState("");
   const [answer, setAnswer] = useState("");
+  const [error, setError] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
 
-  function ask(event: FormEvent<HTMLFormElement>) {
+  async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = prompt.trim();
     if (!question) return;
-    const lowered = question.toLowerCase();
-    const leads = data.prospects.filter((prospect) => prospect.savedToCrm);
-    let response: string;
-    if (lowered.includes("meeting")) {
-      response = `There are ${data.meetings.length} local meeting record(s) in this demo workspace. Calendar invitations are not connected.`;
-    } else if (lowered.includes("email") || lowered.includes("reply")) {
-      response = `There are ${data.drafts.length} local email draft(s). No messages have been sent or received.`;
-    } else if (lowered.includes("lead") || lowered.includes("prospect") || lowered.includes("pipeline")) {
-      response = `The demo workspace contains ${data.prospects.length} prospect records and ${leads.length} CRM lead(s). ${leads.filter((lead) => lead.stage === "Won").length} are marked Won.`;
-    } else if (lowered.includes("campaign")) {
-      response = `There are ${data.campaigns.length} local campaign draft(s). No campaigns are published.`;
-    } else {
-      response = "I can summarize demo workspace leads, email drafts, meetings or campaign drafts. This helper uses simple rules and does not call an AI model.";
+    setError("");
+    if (mode !== "connected") {
+      setError("Sign in to a workspace to use the AI assistant.");
+      return;
     }
+    setIsAsking(true);
+    let response: string;
+    try {
+      response = await requestAi("assistant", { question });
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error ? requestError.message : "Unable to get an AI response.",
+      );
+      return;
+    } finally {
+      setIsAsking(false);
+    }
+
     setAnswer(response);
     updateData((current) => ({
       ...current,
-      notifications: [makeLocalRecord(question, response, "Demo assistant interaction"), ...current.notifications],
+      notifications: [makeLocalRecord(question, response, "Assistant response"), ...current.notifications],
     }));
     setPrompt("");
     onSaved();
@@ -1015,15 +1081,17 @@ function AssistantModule({
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
       <Card className="p-5">
-        <div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-ai-accent" /><h2 className="font-semibold text-ink">Ask about this demo workspace</h2></div>
+        <div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-ai-accent" /><h2 className="font-semibold text-ink">Ask Gemini about your workspace</h2></div>
         <div className="mt-5 min-h-44 rounded-lg bg-slate-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ai-accent">Rule-based demo response</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ai-accent">Gemini response</p>
           <p className="mt-2 text-sm leading-6 text-ink">{answer || "Ask for a summary of leads, meetings, email drafts or campaigns."}</p>
         </div>
         <form onSubmit={ask} className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="How many leads are in the pipeline?" className={fieldClass} />
-          <Button type="submit">Ask</Button>
+          <Button type="submit" disabled={isAsking}>{isAsking ? "Asking…" : "Ask"}</Button>
         </form>
+        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+        <p className="mt-3 text-xs text-secondary">A limited workspace summary and your question are sent to Google Gemini.</p>
       </Card>
       <Card className="p-5">
         <h2 className="font-semibold text-ink">Suggested questions</h2>
@@ -1033,7 +1101,7 @@ function AssistantModule({
           <p>How many email drafts are saved?</p>
           <p>Show my campaign drafts</p>
         </div>
-        <p className="mt-5 text-xs leading-5 text-secondary">Connect an AI provider to enable model-based reasoning and actions.</p>
+        <p className="mt-5 text-xs leading-5 text-secondary">Gemini can answer workspace questions for signed-in accounts. It cannot perform actions on your behalf.</p>
       </Card>
     </div>
   );

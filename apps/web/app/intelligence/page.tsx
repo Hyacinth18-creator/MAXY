@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Status } from "@/components/ui/status";
-import { Building2, BriefcaseBusiness, Plus, RefreshCw, Target } from "lucide-react";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { Building2, BriefcaseBusiness, Plus, RefreshCw, Sparkles, Target } from "lucide-react";
+import { requestAi } from "@/lib/ai/client";
 
 type BusinessProfile = {
   id: string;
@@ -53,7 +53,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export default function IntelligencePage() {
-  const [isDemo, setIsDemo] = useState<boolean | null>(null);
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
   const [products, setProducts] = useState<Offering[]>([]);
   const [services, setServices] = useState<Offering[]>([]);
@@ -62,6 +61,12 @@ export default function IntelligencePage() {
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  const [analysis, setAnalysis] = useState("");
+  const [analysisError, setAnalysisError] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [icpSuggestions, setIcpSuggestions] = useState("");
+  const [icpSuggestionError, setIcpSuggestionError] = useState("");
+  const [recommendingProfiles, setRecommendingProfiles] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     setPageError("");
@@ -85,18 +90,8 @@ export default function IntelligencePage() {
   }, []);
 
   useEffect(() => {
-    try {
-      const sessionText = localStorage.getItem("aigrowth-demo-session");
-      const session = sessionText ? (JSON.parse(sessionText) as { isDemo?: boolean }) : null;
-      setIsDemo(session?.isDemo === true);
-    } catch {
-      setIsDemo(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isDemo === false) void loadWorkspace();
-  }, [isDemo, loadWorkspace]);
+    void loadWorkspace();
+  }, [loadWorkspace]);
 
   async function createRecord(
     event: FormEvent<HTMLFormElement>,
@@ -133,12 +128,33 @@ export default function IntelligencePage() {
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "Unable to approve this profile.");
     }
+  }
 
-    if (isDemo === null) {
-      return <AppShell><div className="h-40 animate-pulse rounded-card bg-white" /></AppShell>;
+  async function analyzeBusiness() {
+    setAnalysisError("");
+    setAnalyzing(true);
+    try {
+      setAnalysis(await requestAi("business-analysis"));
+    } catch (error) {
+      setAnalysisError(
+        error instanceof Error ? error.message : "Unable to analyze this business.",
+      );
+    } finally {
+      setAnalyzing(false);
     }
-    if (isDemo) {
-      return <ModuleWorkspace module="intelligence" />;
+  }
+
+  async function recommendProfiles() {
+    setIcpSuggestionError("");
+    setRecommendingProfiles(true);
+    try {
+      setIcpSuggestions(await requestAi("icp-recommendations"));
+    } catch (error) {
+      setIcpSuggestionError(
+        error instanceof Error ? error.message : "Unable to recommend customer profiles.",
+      );
+    } finally {
+      setRecommendingProfiles(false);
     }
   }
 
@@ -150,17 +166,27 @@ export default function IntelligencePage() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Business and ideal customers</h1>
           <p className="mt-1 text-sm text-secondary">Maintain your business context before prospect discovery.</p>
         </div>
-        <Button variant="secondary" onClick={() => void loadWorkspace()} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => void analyzeBusiness()}
+            disabled={loading || !business || analyzing}
+          >
+            <Sparkles className="h-4 w-4" />
+            {analyzing ? "Analyzing…" : "Analyze with Gemini"}
+          </Button>
+          <Button variant="secondary" onClick={() => void loadWorkspace()} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {pageError && (
         <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
           {pageError}
           {pageError.includes("Authentication") && (
-            <p className="mt-1 text-xs">Demo sign-in is local-only; configure Supabase Auth to save workspace data.</p>
+            <p className="mt-1 text-xs">Sign in to a Supabase account to access workspace data.</p>
           )}
         </div>
       )}
@@ -226,6 +252,27 @@ export default function IntelligencePage() {
               <p className="mt-1 text-sm text-secondary">Define and approve who you want to reach.</p>
             </div>
           </div>
+          <Button
+            className="mt-4"
+            variant="secondary"
+            onClick={() => void recommendProfiles()}
+            disabled={loading || !business || recommendingProfiles}
+          >
+            <Sparkles className="h-4 w-4" />
+            {recommendingProfiles ? "Generating suggestions…" : "Suggest profiles with Gemini"}
+          </Button>
+          {icpSuggestionError && (
+            <p role="alert" className="mt-3 text-sm text-danger">{icpSuggestionError}</p>
+          )}
+          {icpSuggestions && (
+            <div className="mt-4 rounded-lg bg-violet-50 p-4">
+              <p className="text-xs text-secondary">
+                Your business, offer and customer-profile information is sent to Google Gemini.
+                Review suggestions and add profiles manually.
+              </p>
+              <div className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink">{icpSuggestions}</div>
+            </div>
+          )}
           <form
             className="mt-5 space-y-3"
             onSubmit={(event) => {
@@ -269,6 +316,19 @@ export default function IntelligencePage() {
           </div>
         </Card>
       </section>
+      {analysisError && (
+        <p role="alert" className="mt-5 text-sm text-danger">{analysisError}</p>
+      )}
+      {analysis && (
+        <Card className="mt-5 p-5">
+          <h2 className="font-semibold text-ink">Gemini business analysis</h2>
+          <p className="mt-1 text-xs text-secondary">
+            Your profile, offers and customer criteria were sent to Google Gemini. The website URL
+            was not fetched; review recommendations before acting on them.
+          </p>
+          <div className="mt-4 whitespace-pre-wrap text-sm leading-6 text-ink">{analysis}</div>
+        </Card>
+      )}
     </AppShell>
   );
 }
