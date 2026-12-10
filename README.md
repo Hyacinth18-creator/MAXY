@@ -1,4 +1,4 @@
-# AI Growth Platform
+# MAXY
 
 A modular multi-tenant platform for business intelligence, customer discovery, CRM, communications,
 meetings, creative production, campaigns and revenue operations.

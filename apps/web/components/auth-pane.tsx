@@ -7,6 +7,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { getAuthRedirectUrl } from "@/lib/supabase/redirect-url";
 
 export type AuthMode = "sign-in" | "sign-up";
 
@@ -102,7 +103,7 @@ export function AuthPane({
               name: name.trim(),
               workspace_name: workspaceName.trim(),
             },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: getAuthRedirectUrl("/auth/callback"),
           },
         });
 
@@ -203,7 +204,7 @@ export function AuthPane({
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
               <Building2 className="h-4 w-4" />
             </span>
-            AI Growth
+            MAXY
           </a>
           <button type="button" aria-label="Close" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary hover:bg-slate-100">
             <X className="h-5 w-5" />
@@ -250,7 +251,7 @@ export function AuthPane({
               {awaitingConfirmation
                 ? "Enter your verification code"
                 : mode === "sign-in"
-                  ? "Sign in to AI Growth"
+                  ? "Sign in to MAXY"
                   : "Start growing"}
             </h1>
             <p className="mt-3 text-sm leading-6 text-secondary">

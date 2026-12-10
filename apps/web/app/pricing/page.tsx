@@ -9,7 +9,7 @@ export default function PricingPage() {
   return (
     <main className="min-h-screen bg-canvas px-6 py-16">
       <div className="mx-auto max-w-6xl">
-      <a href="/" className="text-sm font-semibold text-primary">← AI Growth</a>
+      <a href="/" className="text-sm font-semibold text-primary">← MAXY</a>
       <div className="mb-6 mt-8">
         <h1 className="text-2xl font-semibold text-ink">Plans and pricing</h1>
         <p className="mt-1 text-sm text-secondary">Launch prices are configurable by the platform and not an entitlement contract.</p>

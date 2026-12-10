@@ -33,7 +33,7 @@ import {
 
 const navigation = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard },
-  { label: "AI Growth Assistant", href: "/assistant", icon: Bot },
+  { label: "MAXY Assistant", href: "/assistant", icon: Bot },
   { label: "Business Intelligence", href: "/intelligence", icon: BarChart3 },
   { label: "Discover Customers", href: "/discover", icon: Search },
   { label: "Leads & CRM", href: "/crm", icon: Users },
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
             <Sparkles className="h-4 w-4" />
           </div>
-          <span className="font-semibold text-ink">AI Growth</span>
+          <span className="font-semibold text-ink">MAXY</span>
         </a>
         <button
           type="button"
@@ -262,7 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex h-14 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-ai-accent" />
-              AI Growth Assistant
+              MAXY Assistant
             </div>
             <button type="button" aria-label="Close assistant" onClick={() => setAssistantOpen(false)}>
               <X className="h-4 w-4 text-secondary" />

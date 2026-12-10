@@ -12,7 +12,7 @@ export default function ContactPage() {
   return (
     <main className="min-h-screen bg-canvas px-6 py-16">
       <form onSubmit={submit} className="mx-auto max-w-xl rounded-card border border-border bg-white p-6 shadow-card">
-        <a href="/" className="text-sm font-semibold text-primary">← AI Growth</a>
+        <a href="/" className="text-sm font-semibold text-primary">← MAXY</a>
         <h1 className="text-2xl font-semibold text-ink">Contact us</h1>
         <label className="mt-6 block text-sm font-medium text-ink">
           Name

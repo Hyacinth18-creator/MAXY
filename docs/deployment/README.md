@@ -6,8 +6,11 @@
    publishable key is intended for client-side use; never expose a service-role key.
 2. Apply every SQL migration in `supabase/migrations` in filename order using the Supabase SQL
    editor or your migration workflow. Do not skip earlier migrations.
-3. In Supabase Auth, enable email/password sign-in and set the site URL.
-4. Add both callback URLs to the Supabase Auth redirect allowlist:
+3. In Supabase Auth, enable email/password sign-in and set the **Site URL** to the public app URL
+   for that environment. Do not leave it set to `localhost` in production.
+4. Set `NEXT_PUBLIC_APP_URL` to the exact public URL of the app in each environment (for example,
+   `https://maxy.example.com` in production). Add both callback URLs to the Supabase Auth redirect
+   allowlist:
    - `http://localhost:3000/auth/callback`
    - `https://<your-production-domain>/auth/callback`
 5. Copy `.env.example` to `apps/web/.env.local` and set:
@@ -16,17 +19,18 @@
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` also works)
    - `GOOGLE_GEMINI_API_KEY` (server-side only; never use a `NEXT_PUBLIC_` prefix)
 6. In Supabase Dashboard, open **Authentication → Email Templates** and configure:
-   - **Confirm signup**: subject `Your AI Growth verification code`; use
+   - **Confirm signup**: subject `Your MAXY verification code`; use
      [`supabase/templates/confirmation.html`](../../supabase/templates/confirmation.html) as the
      message body.
-   - **Reset password**: subject `Reset your AI Growth password`; use
+   - **Reset password**: subject `Reset your MAXY password`; use
      [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html) as the message
      body.
 
-   Keep the `{{ .Token }}` placeholder in each template so Supabase includes the one-time code.
-   The templates also retain `{{ .ConfirmationURL }}` as an alternative link. Set the sender name
-   and sender address under your Supabase Auth SMTP/email provider settings to complete the branding.
-   The application code-entry screens expect Supabase's default 6-digit email OTP.
+   Keep the `{{ .Token }}` placeholder so Supabase includes the one-time code. The confirmation
+   template is code-only; paste it into the Supabase Dashboard to replace any default confirmation
+   link template. Set the sender name and sender address under your Supabase Auth SMTP/email provider
+   settings to complete the branding. The application code-entry screen expects Supabase's default
+   6-digit email OTP.
 7. Run `npm install` and `npm run dev`. Register a test account, verify it with the emailed code,
    save a business
    profile, and verify that the tenant records appear in the Supabase tables.

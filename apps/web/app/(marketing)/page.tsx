@@ -94,7 +94,7 @@ export default function HomePage() {
         />
 
         <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-5 sm:px-8 lg:px-10">
-          <a href="/" aria-label="AI Growth home" className="flex shrink-0 items-center gap-2.5">
+          <a href="/" aria-label="MAXY home" className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#e8b94f] text-[#073c37]">
               <Compass className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -380,7 +380,7 @@ export default function HomePage() {
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#16744d] text-white">
               <Compass className="h-4 w-4" aria-hidden="true" />
             </span>
-            AI Growth
+            MAXY
           </a>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-[#66756e]">
             <a className="hover:text-[#16744d]" href="/features">Features</a>

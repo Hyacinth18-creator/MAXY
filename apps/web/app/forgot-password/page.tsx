@@ -6,6 +6,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { getAuthRedirectUrl } from "@/lib/supabase/redirect-url";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
   async function sendRecoveryCode(address: string) {
     const { error: resetError } =
       await createSupabaseBrowserClient().auth.resetPasswordForEmail(address, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+        redirectTo: `${getAuthRedirectUrl("/auth/callback")}?next=/reset-password`,
       });
     if (resetError) throw resetError;
     setAwaitingCode(true);

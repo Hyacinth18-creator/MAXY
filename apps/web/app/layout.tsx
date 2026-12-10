@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata = {
-  title: "AI Growth Platform",
+  title: "MAXY",
   description: "AI-powered business growth operating system",
 };
 

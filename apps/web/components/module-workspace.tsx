@@ -42,7 +42,7 @@ const moduleTitles: Record<string, { title: string; description: string }> = {
   intelligence: { title: "Business intelligence", description: "Manage your business information, offers and approved customer profiles." },
   billing: { title: "Billing", description: "View a non-billable plan preview. No payment action is performed." },
   settings: { title: "Settings", description: "Update your workspace preferences." },
-  assistant: { title: "AI Growth Assistant", description: "Ask Gemini about your workspace." },
+  assistant: { title: "MAXY Assistant", description: "Ask Gemini about your workspace." },
 };
 
 export function ModuleWorkspace({ module }: { module: string }) {
