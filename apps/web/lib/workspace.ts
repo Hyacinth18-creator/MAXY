@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isLocalPreviewEnabled } from "@/lib/local-preview";
 
 export type LeadStage =
   | "Discovered"
@@ -65,6 +66,7 @@ const initialWorkspaceData: WorkspaceData = {
   notifications: [],
   settings: { workspaceName: "My Workspace", currency: "KES", timezone: "Africa/Nairobi" },
 };
+const localPreviewStorageKey = "maxy-local-preview-data";
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `record-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -87,7 +89,7 @@ function clearLegacyBrowserData() {
 export function useWorkspace() {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [ready, setReady] = useState(false);
-  const [mode, setMode] = useState<"loading" | "connected" | "unavailable">("loading");
+  const [mode, setMode] = useState<"loading" | "connected" | "preview" | "unavailable">("loading");
   const [error, setError] = useState("");
   const lastSaved = useRef("");
   const saveVersion = useRef(0);
@@ -97,6 +99,20 @@ export function useWorkspace() {
 
     async function loadWorkspace() {
       try {
+        if (isLocalPreviewEnabled()) {
+          const stored = localStorage.getItem(localPreviewStorageKey);
+          const loaded = stored
+            ? { ...initialWorkspaceData, ...(JSON.parse(stored) as Partial<WorkspaceData>) }
+            : initialWorkspaceData;
+          if (cancelled) return;
+          lastSaved.current = JSON.stringify(loaded);
+          setMode("preview");
+          setData(loaded);
+          setReady(true);
+          setError("");
+          return;
+        }
+
         clearLegacyBrowserData();
         const response = await fetch("/api/v1/workspace/state", { cache: "no-store" });
         const result = await response.json();
@@ -132,9 +148,24 @@ export function useWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (!ready || mode !== "connected" || !data) return;
+    if (!ready || (mode !== "connected" && mode !== "preview") || !data) return;
     const serialized = JSON.stringify(data);
     if (serialized === lastSaved.current) return;
+
+    if (mode === "preview") {
+      try {
+        localStorage.setItem(localPreviewStorageKey, serialized);
+        lastSaved.current = serialized;
+        setError("");
+      } catch (saveError) {
+        setError(
+          saveError instanceof Error
+            ? saveError.message
+            : "Unable to save local preview data.",
+        );
+      }
+      return;
+    }
 
     const version = ++saveVersion.current;
     const timer = window.setTimeout(async () => {

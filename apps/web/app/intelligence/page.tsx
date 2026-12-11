@@ -196,7 +196,7 @@ export default function IntelligencePage() {
         <Card className="p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="rounded-lg bg-blue-50 p-2 text-primary"><Building2 className="h-5 w-5" /></span>
+              <span className="rounded-lg bg-[#e2f2e9] p-2 text-primary"><Building2 className="h-5 w-5" /></span>
               <div>
                 <h2 className="font-semibold text-ink">Business profile</h2>
                 <p className="mt-1 text-sm text-secondary">Source context for qualification and recommendations.</p>
@@ -246,7 +246,7 @@ export default function IntelligencePage() {
 
         <Card className="p-5">
           <div className="flex items-center gap-3">
-            <span className="rounded-lg bg-violet-50 p-2 text-ai-accent"><Target className="h-5 w-5" /></span>
+            <span className="rounded-lg bg-[#f8ecd0] p-2 text-ai-accent"><Target className="h-5 w-5" /></span>
             <div>
               <h2 className="font-semibold text-ink">Ideal customer profiles</h2>
               <p className="mt-1 text-sm text-secondary">Define and approve who you want to reach.</p>
@@ -265,7 +265,7 @@ export default function IntelligencePage() {
             <p role="alert" className="mt-3 text-sm text-danger">{icpSuggestionError}</p>
           )}
           {icpSuggestions && (
-            <div className="mt-4 rounded-lg bg-violet-50 p-4">
+            <div className="mt-4 rounded-lg bg-[#fcf5e4] p-4">
               <p className="text-xs text-secondary">
                 Your business, offer and customer-profile information is sent to Google Gemini.
                 Review suggestions and add profiles manually.
@@ -360,7 +360,7 @@ function OfferingSection({
   return (
     <Card className="p-5">
       <div className="flex items-center gap-3">
-        <span className="rounded-lg bg-blue-50 p-2 text-primary"><BriefcaseBusiness className="h-5 w-5" /></span>
+        <span className="rounded-lg bg-[#e2f2e9] p-2 text-primary"><BriefcaseBusiness className="h-5 w-5" /></span>
         <div>
           <h2 className="font-semibold text-ink">{title}</h2>
           <p className="mt-1 text-sm text-secondary">Record offers to support customer matching.</p>

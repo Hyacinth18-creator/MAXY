@@ -74,7 +74,9 @@ export function ModuleWorkspace({ module }: { module: string }) {
     setNotice(
       mode === "connected"
         ? "Changes are syncing to your workspace."
-        : "Sign in to a workspace to save changes.",
+        : mode === "preview"
+          ? "Saved in this browser only. Preview data is not synced to an account."
+          : "Sign in to a workspace to save changes.",
     );
     window.setTimeout(() => setNotice(""), 3000);
   }
@@ -85,7 +87,7 @@ export function ModuleWorkspace({ module }: { module: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-ink">{metadata.title}</h1>
           <Status tone={mode === "connected" ? "neutral" : "warning"}>
-            {mode === "connected" ? "Connected workspace" : "Sign-in required"}
+            {mode === "connected" ? "Connected workspace" : mode === "preview" ? "Local preview" : "Sign-in required"}
           </Status>
         </div>
         <p className="mt-1 text-sm text-secondary">{metadata.description}</p>
@@ -568,7 +570,7 @@ function CreativeModule({
 }) {
   const [headline, setHeadline] = useState("Grow your business with MAXY");
   const [body, setBody] = useState("Find your next opportunity.");
-  const [color, setColor] = useState("#315CFD");
+  const [color, setColor] = useState("#16744D");
 
   function saveDesign() {
     updateData((current) => ({
@@ -634,7 +636,7 @@ function BrandModule({
         ...current.settings,
         brandName: String(formData.get("brandName") || ""),
         brandVoice: String(formData.get("brandVoice") || ""),
-        brandColor: String(formData.get("brandColor") || "#315CFD"),
+        brandColor: String(formData.get("brandColor") || "#16744D"),
       },
     }));
     onSaved();
@@ -652,7 +654,7 @@ function BrandModule({
           <textarea name="brandVoice" defaultValue={data.settings.brandVoice || ""} rows={3} placeholder="e.g. Clear, warm, practical" className={`mt-2 ${textAreaClass}`} />
         </label>
         <label className="block text-sm font-medium text-ink">Primary colour
-          <input name="brandColor" type="color" defaultValue={data.settings.brandColor || "#315CFD"} className="mt-2 h-10 w-full rounded-lg border border-border p-1" />
+          <input name="brandColor" type="color" defaultValue={data.settings.brandColor || "#16744D"} className="mt-2 h-10 w-full rounded-lg border border-border p-1" />
         </label>
         <Button type="submit">Save brand kit</Button>
       </form>
@@ -845,7 +847,7 @@ function DocumentsModule({
           <h3 className="text-sm font-medium text-ink">Documents ({data.documents.length})</h3>
           <div className="mt-2 space-y-1">
             {data.documents.map((document) => (
-              <button type="button" key={document.id} onClick={() => setSelectedId(document.id)} className={`w-full rounded-md px-2 py-2 text-left text-sm ${selectedId === document.id ? "bg-blue-50 text-primary" : "text-secondary hover:bg-slate-50"}`}>
+              <button type="button" key={document.id} onClick={() => setSelectedId(document.id)} className={`w-full rounded-md px-2 py-2 text-left text-sm ${selectedId === document.id ? "bg-[#e2f2e9] text-primary" : "text-secondary hover:bg-slate-50"}`}>
                 {document.name}
               </button>
             ))}

@@ -5,22 +5,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#101828",
-        navy: "#101828",
-        primary: "#315CFD",
-        secondary: "#64748B",
-        canvas: "#F7F8FC",
-        border: "#E5E7EB",
+        ink: "#102D2B",
+        navy: "#103F39",
+        primary: "#16744D",
+        secondary: "#66756E",
+        canvas: "#F5F4ED",
+        border: "#E1E7DE",
         success: "#16A36A",
-        warning: "#E9A23B",
+        warning: "#A66D12",
         danger: "#DC5252",
-        "ai-accent": "#7957E8",
+        "ai-accent": "#B8841F",
       },
       borderRadius: {
         card: "12px",
       },
       boxShadow: {
-        card: "0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.04)",
+        card: "0 1px 2px rgba(16,45,43,.04), 0 8px 24px rgba(16,45,43,.05)",
       },
       keyframes: {
         "slide-in": {

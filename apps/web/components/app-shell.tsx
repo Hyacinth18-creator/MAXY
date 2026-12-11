@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestAi } from "@/lib/ai/client";
+import { isLocalPreviewEnabled } from "@/lib/local-preview";
 import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
@@ -63,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [assistantBusy, setAssistantBusy] = useState(false);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (isLocalPreviewEnabled() || !isSupabaseConfigured()) return;
     let active = true;
     void createSupabaseBrowserClient().auth.getUser().then(({ data, error }) => {
       if (!active) return;
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function signOut() {
     setSignOutError("");
     try {
-      if (isSupabaseConfigured()) {
+      if (!isLocalPreviewEnabled() && isSupabaseConfigured()) {
         const { error } = await createSupabaseBrowserClient().auth.signOut();
         if (error) {
           setSignOutError(error.message);
@@ -171,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                 active
-                  ? "bg-[#EEF2FF] font-medium text-primary"
+                  ? "bg-[#e2f2e9] font-medium text-primary"
                   : "text-slate-600 hover:bg-slate-50 hover:text-ink"
               }`}
             >
@@ -220,6 +221,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {isLocalPreviewEnabled() && (
+              <span className="hidden rounded-full bg-[#f8ecd0] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#805c14] sm:inline">
+                Local preview · browser-only
+              </span>
+            )}
             {signOutError && (
               <span role="alert" className="max-w-48 text-xs text-danger">{signOutError}</span>
             )}
@@ -227,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Open AI assistant"
               onClick={() => setAssistantOpen((open) => !open)}
-              className="flex h-9 items-center gap-2 rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] px-3 text-sm font-medium text-[#6D4BD1]"
+              className="flex h-9 items-center gap-2 rounded-lg border border-[#ead7a6] bg-[#fcf5e4] px-3 text-sm font-medium text-[#805c14]"
             >
               <Sparkles className="h-4 w-4" />
               <span className="hidden sm:inline">Ask AI</span>
@@ -238,8 +244,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={signOut}
-              title={session ? `${session.name} · ${session.role} — Sign out` : "Sign out"}
-              aria-label="Sign out"
+              title={isLocalPreviewEnabled() ? "Exit local preview" : session ? `${session.name} · ${session.role} — Sign out` : "Sign out"}
+              aria-label={isLocalPreviewEnabled() ? "Exit local preview" : "Sign out"}
               className="flex h-9 min-w-9 items-center justify-center rounded-full bg-navy px-2 text-xs font-semibold text-white"
             >
               {session?.name

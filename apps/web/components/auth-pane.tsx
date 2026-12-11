@@ -7,6 +7,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { isLocalPreviewEnabled } from "@/lib/local-preview";
 import { getAuthRedirectUrl } from "@/lib/supabase/redirect-url";
 
 export type AuthMode = "sign-in" | "sign-up";
@@ -129,6 +130,35 @@ export function AuthPane({
           : "Unable to authenticate. Please try again.",
       );
     } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function signInWithGoogle() {
+    setError("");
+    setStatus("");
+
+    if (!isSupabaseConfigured()) {
+      setError("Sign-in is unavailable because Supabase is not configured. Configure the project URL and publishable key.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { error: signInError } =
+        await createSupabaseBrowserClient().auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: getAuthRedirectUrl("/auth/callback"),
+          },
+        });
+      if (signInError) throw signInError;
+    } catch (signInError) {
+      setError(
+        signInError instanceof Error
+          ? signInError.message
+          : "Unable to sign in with Google. Please try again.",
+      );
       setIsSubmitting(false);
     }
   }
@@ -263,6 +293,39 @@ export function AuthPane({
             </p>
           </div>
 
+          {!awaitingConfirmation && mode === "sign-in" && isLocalPreviewEnabled() && (
+            <a
+              href="/overview"
+              className="mt-5 flex h-11 w-full items-center justify-center rounded-lg border border-[#d6b866] bg-[#fcf5e4] text-sm font-semibold text-[#805c14] hover:bg-[#f8ecd0]"
+            >
+              Open local preview without an account
+            </a>
+          )}
+
+          {!awaitingConfirmation && (
+            <div className="mt-7">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void signInWithGoogle()}
+                className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-border text-sm font-semibold text-ink hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+                  <path fill="#4285F4" d="M47.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h13.2c-.6 3-2.2 5.5-4.7 7.2l7.7 6C44.7 38 47.5 31.9 47.5 24.5Z" />
+                  <path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.7-6c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48Z" />
+                  <path fill="#FBBC05" d="M10.5 28.6a14.4 14.4 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6z" />
+                  <path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2c1.9-5.7 7.2-9.9 13.4-9.9z" />
+                </svg>
+                Continue with Google
+              </button>
+              <div className="mt-5 flex items-center gap-3 text-xs text-secondary">
+                <span className="h-px flex-1 bg-border" />
+                or continue with email
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </div>
+          )}
+
           {awaitingConfirmation ? (
             <form onSubmit={verifySignupCode} className="mt-7 space-y-4">
               <label className="block text-sm font-medium text-ink">
@@ -373,7 +436,7 @@ export function AuthPane({
               </p>
             )}
 
-            <button disabled={isSubmitting} type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-[#244BE0] disabled:cursor-not-allowed disabled:opacity-60">
+            <button disabled={isSubmitting} type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-[#105d3d] disabled:cursor-not-allowed disabled:opacity-60">
               {isSubmitting ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Create workspace"}
               <ArrowRight className="h-4 w-4" />
             </button>

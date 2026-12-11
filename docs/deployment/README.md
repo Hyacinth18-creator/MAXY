@@ -8,6 +8,10 @@
    editor or your migration workflow. Do not skip earlier migrations.
 3. In Supabase Auth, enable email/password sign-in and set the **Site URL** to the public app URL
    for that environment. Do not leave it set to `localhost` in production.
+   To enable password-free Google sign-in, configure the Google provider under
+   **Authentication → Providers** in Supabase with your Google OAuth client credentials. Add the
+   Supabase callback URL shown in the provider settings to the authorized redirect URIs in Google
+   Cloud Console.
 4. Set `NEXT_PUBLIC_APP_URL` to the exact public URL of the app in each environment (for example,
    `https://maxy.example.com` in production). Add both callback URLs to the Supabase Auth redirect
    allowlist:
@@ -15,10 +19,20 @@
    - `https://<your-production-domain>/auth/callback`
 5. Copy `.env.example` to `apps/web/.env.local` and set:
    - `NEXT_PUBLIC_APP_URL`
+   - `NEXT_PUBLIC_LOCAL_PREVIEW=true` only when you want a local, browser-only development preview
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` also works)
    - `GOOGLE_GEMINI_API_KEY` (server-side only; never use a `NEXT_PUBLIC_` prefix)
-6. In Supabase Dashboard, open **Authentication → Email Templates** and configure:
+
+   Local preview mode is active only with `next dev` and the flag above. It stores workspace drafts
+   in that browser and does not authenticate, access Supabase data, or save to the server. Keep the
+   flag `false` in every deployed environment; all workspace APIs continue to require authentication.
+   Restart the web dev server after changing the flag.
+
+6. The public Donate page supports PayPal and M-Pesa using the recipient details supplied for MAXY.
+   Card, bank-transfer and other mobile-money options are shown as unavailable until their providers
+   and receiving details are configured.
+7. In Supabase Dashboard, open **Authentication → Email Templates** and configure:
    - **Confirm signup**: subject `Your MAXY verification code`; use
      [`supabase/templates/confirmation.html`](../../supabase/templates/confirmation.html) as the
      message body.
@@ -31,7 +45,7 @@
    the files in this repository does not update the dashboard automatically. Configure a working
    SMTP provider under Supabase Auth settings for email delivery, then set the sender name and
    address.
-7. Run `npm install` and `npm run dev`. Register a test account, verify it with the emailed code,
+8. Run `npm install` and `npm run dev`. Register a test account, verify it with the emailed code,
    save a business
    profile, and verify that the tenant records appear in the Supabase tables.
 

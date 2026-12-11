@@ -26,7 +26,7 @@ export default function OverviewPage() {
         </div>
         <div className="flex items-center gap-3">
           <Status tone={mode === "connected" ? "neutral" : "warning"}>
-            {mode === "connected" ? "Connected workspace" : "Sign-in required"}
+            {mode === "connected" ? "Connected workspace" : mode === "preview" ? "Local preview" : "Sign-in required"}
           </Status>
           <a href="/discover" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white">
             <Search className="h-4 w-4" />Discover customers

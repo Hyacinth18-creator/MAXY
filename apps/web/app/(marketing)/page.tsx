@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { AuthPane, type AuthMode } from "@/components/auth-pane";
+import { SavannahFooter } from "@/components/savannah-footer";
 
 const journey = [
   {
@@ -113,6 +114,7 @@ export default function HomePage() {
             <a className="whitespace-nowrap transition hover:text-[#f3cf78]" href="/pricing">Pricing</a>
             <a className="whitespace-nowrap transition hover:text-[#f3cf78]" href="/about">About</a>
             <a className="whitespace-nowrap transition hover:text-[#f3cf78]" href="/contact">Contact</a>
+            <a className="whitespace-nowrap transition hover:text-[#f3cf78]" href="/donate">Donate</a>
           </nav>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -374,23 +376,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-[#e0e5dc] bg-[#f5f4ed]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-7 text-sm sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
-          <a href="/" className="flex items-center gap-2 font-semibold text-[#102d2b]">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#16744d] text-white">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-            </span>
-            MAXY
-          </a>
-          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-[#66756e]">
-            <a className="hover:text-[#16744d]" href="/features">Features</a>
-            <a className="hover:text-[#16744d]" href="/pricing">Pricing</a>
-            <a className="hover:text-[#16744d]" href="/about">About</a>
-            <a className="hover:text-[#16744d]" href="/contact">Contact</a>
-          </nav>
-          <p className="text-xs text-[#77837c]">Practical tools for purposeful growth.</p>
-        </div>
-      </footer>
+      <SavannahFooter />
       {authMode && <AuthPane mode={authMode} onClose={() => setAuthMode(null)} />}
     </main>
   );
