@@ -58,7 +58,16 @@ implemented. If later server jobs require the service-role key, keep it server-o
 1. Import the repository into Vercel and set the project root to `apps/web`. Keep the npm workspace
    root files available to the build (enable inclusion of files outside the project root if prompted).
    The frontend build command is `npm run build`.
-2. Add the three application/Supabase variables above to Vercel for each environment.
+2. In **this Vercel project’s** Settings → Environment Variables, add the following values for
+   every environment where MAXY is deployed (Production, Preview, and/or Development):
+   - `NEXT_PUBLIC_APP_URL`: the app’s public URL for that environment
+   - `NEXT_PUBLIC_SUPABASE_URL`: the Supabase project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the project’s publishable key
+
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also accepted for older Supabase projects. Connecting Supabase
+   in another collaborator, workspace, or integration does not configure these Vercel variables.
+   After adding or changing them, redeploy MAXY so Next.js includes the public settings in the build.
+   Never set a service-role key as a `NEXT_PUBLIC_` variable.
 3. Set the production site URL and redirect allowlist in Supabase Auth to the deployed domain.
 4. Deploy a preview and verify sign-up, email confirmation, sign-in, password recovery, workspace
    persistence, and tenant isolation with two separate accounts before production traffic.
